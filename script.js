@@ -566,6 +566,45 @@
       ];
       levelRuntime.hintText =
         "BRAIDED CURRENT: Click either weight or press TAB to switch. Watch moving bumpers!";
+    } else if (index === 2) {
+      // LEVEL 3: HYDRA'S FINAL RHYTHM (Advanced)
+      state.timer = 105;
+      state.waterLevel = 0.28;
+      levelRuntime.bpm = 104;
+      levelRuntime.waterRiseRate = 0.0055;
+      levelRuntime.channels = [
+        { y: 200, h: 92, curve: 34 },
+        { y: 360, h: 96, curve: -36 },
+        { y: 520, h: 92, curve: 28 },
+      ];
+      levelRuntime.nodes = [
+        { x: 300, y: 145 },
+        { x: 600, y: 145 },
+        { x: 900, y: 145 },
+      ];
+      levelRuntime.weights = [
+        createWeight(320, 620, 220, -Math.PI / 3),
+        createWeight(880, 620, 220, (-2 * Math.PI) / 3),
+      ];
+      levelRuntime.bumpers = [
+        createBumper(210, 250, 120, Math.PI / 4, "y", 42, 1.7),
+        createBumper(470, 200, 120, -Math.PI / 6, "x", 50, 1.5),
+        createBumper(730, 200, 120, Math.PI / 6, "x", 50, 1.5),
+        createBumper(990, 250, 120, -Math.PI / 4, "y", 42, 1.7),
+      ];
+      levelRuntime.floodgates = [
+        createFloodgate(420, 360, 76, 22, 55, 1.8),
+        createFloodgate(780, 360, 76, 22, 55, -1.8),
+        createFloodgate(600, 495, 90, 20, 0, 0),
+      ];
+      levelRuntime.platforms = [
+        createPlatform(145, 420, 30, 0.22),
+        createPlatform(440, 280, 30, 0.22),
+        createPlatform(760, 280, 30, 0.22),
+        createPlatform(1055, 420, 30, 0.22),
+      ];
+      levelRuntime.hintText =
+        "HYDRA'S FINAL RHYTHM: Avoid silted floodgates, beat the rising water, and sync all 4 platforms!";
     }
   }
 
