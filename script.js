@@ -232,20 +232,93 @@
     elapsed += dt;
   }
 
+  function renderAqueductBackground(channels) {
+    ctx.save();
+    // Stone delta bed
+    const grad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    grad.addColorStop(0, "#081e2b");
+    grad.addColorStop(1, "#05121a");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Draw braided aqueduct channels
+    const activeChannels = channels || [
+      { y: 220, h: 110, curve: 28 },
+      { y: 420, h: 115, curve: -26 },
+    ];
+
+    for (const ch of activeChannels) {
+      // Stone embankment border
+      ctx.beginPath();
+      ctx.moveTo(0, ch.y - ch.h / 2 - 10);
+      ctx.bezierCurveTo(
+        WIDTH * 0.33,
+        ch.y - ch.h / 2 - 10 + ch.curve,
+        WIDTH * 0.66,
+        ch.y - ch.h / 2 - 10 - ch.curve,
+        WIDTH,
+        ch.y - ch.h / 2 - 10
+      );
+      ctx.lineTo(WIDTH, ch.y + ch.h / 2 + 10);
+      ctx.bezierCurveTo(
+        WIDTH * 0.66,
+        ch.y + ch.h / 2 + 10 - ch.curve,
+        WIDTH * 0.33,
+        ch.y + ch.h / 2 + 10 + ch.curve,
+        0,
+        ch.y + ch.h / 2 + 10
+      );
+      ctx.closePath();
+      ctx.fillStyle = "#122a38";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(212, 166, 74, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Inner canal water
+      ctx.beginPath();
+      ctx.moveTo(0, ch.y - ch.h / 2);
+      ctx.bezierCurveTo(
+        WIDTH * 0.33,
+        ch.y - ch.h / 2 + ch.curve,
+        WIDTH * 0.66,
+        ch.y - ch.h / 2 - ch.curve,
+        WIDTH,
+        ch.y - ch.h / 2
+      );
+      ctx.lineTo(WIDTH, ch.y + ch.h / 2);
+      ctx.bezierCurveTo(
+        WIDTH * 0.66,
+        ch.y + ch.h / 2 - ch.curve,
+        WIDTH * 0.33,
+        ch.y + ch.h / 2 + ch.curve,
+        0,
+        ch.y + ch.h / 2
+      );
+      ctx.closePath();
+      ctx.fillStyle = COLORS.bgCanal;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function render() {
     clearCanvas();
     state.buttons = [];
 
     if (state.current === GameState.MENU) {
+      renderAqueductBackground();
       renderMenu();
       return;
     }
 
     if (state.current === GameState.LEVEL_SELECT) {
+      renderAqueductBackground();
       renderLevelSelect();
       return;
     }
 
+    renderAqueductBackground();
     ctx.fillStyle = COLORS.brassBright;
     ctx.font = "700 28px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
