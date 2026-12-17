@@ -128,6 +128,8 @@
       } else if (w.y + w.radius > HEIGHT - 12) {
         resetWeight(w);
       }
+
+      resolveBumperCollisions(w);
     }
   }
 
@@ -238,6 +240,81 @@
     let t = ((px - ax) * abx + (py - ay) * aby) / lenSq;
     t = Math.max(0, Math.min(1, t));
     return { x: ax + t * abx, y: ay + t * aby };
+  }
+
+  function resolveBumperCollisions(w) {
+    for (const b of levelRuntime.bumpers) {
+      const cos = Math.cos(b.angle);
+      const sin = Math.sin(b.angle);
+      const half = b.length / 2;
+      const ax = b.x - cos * half;
+      const ay = b.y - sin * half;
+      const bx = b.x + cos * half;
+      const by = b.y + sin * half;
+
+      const cp = closestPointOnSegment(w.x, w.y, ax, ay, bx, by);
+      const dx = w.x - cp.x;
+      const dy = w.y - cp.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = w.radius + b.thickness / 2;
+
+      if (dist < minDist && dist > 0.0001) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+        w.x += nx * overlap;
+        w.y += ny * overlap;
+
+        const dot = w.vx * nx + w.vy * ny;
+        if (dot < 0) {
+          w.vx -= 2 * dot * nx;
+          w.vy -= 2 * dot * ny;
+          w.reboundCount += 1;
+          b.flash = 1;
+          spawnParticles(cp.x, cp.y, COLORS.teal, 10);
+          if (typeof playSound === "function") playSound("rebound");
+        }
+      }
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 60 + Math.random() * 160;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+        size: 2 + Math.random() * 3,
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+  }
+
+  function renderParticles() {
+    for (const p of state.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   let lastTime = 0;
@@ -517,8 +594,10 @@
 
   function update(dt) {
     elapsed += dt;
+    updateParticles(dt);
     if (state.current === GameState.PLAYING) {
       handleKeyboardMovement(dt);
+      updateBumpers(dt);
       updateWeights(dt);
     }
   }
@@ -637,7 +716,9 @@
     }
 
     renderAqueductBackground(levelRuntime.channels);
+    renderBumpers();
     renderWeights();
+    renderParticles();
   }
 
   function gameLoop(timestamp) {
