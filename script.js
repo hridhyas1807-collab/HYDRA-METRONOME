@@ -317,6 +317,56 @@
     }
   }
 
+  function updateMetronome(dt) {
+    const beatInterval = 60 / levelRuntime.bpm;
+    levelRuntime.beatTimer += dt;
+    if (levelRuntime.beatTimer >= beatInterval) {
+      levelRuntime.beatTimer -= beatInterval;
+      if (typeof playSound === "function") playSound("tick");
+    }
+    levelRuntime.beatPhase = levelRuntime.beatTimer / beatInterval;
+  }
+
+  function isInSyncWindow(tolerance = 0.28) {
+    const p = levelRuntime.beatPhase;
+    return p <= tolerance || p >= 1 - tolerance;
+  }
+
+  function renderMetronomeNodes() {
+    const swing = Math.sin(levelRuntime.beatPhase * Math.PI * 2) * 0.45;
+    const onBeat = isInSyncWindow(0.22);
+
+    for (const node of levelRuntime.nodes) {
+      ctx.save();
+      ctx.translate(node.x, node.y);
+
+      // Brass housing
+      ctx.fillStyle = "#102836";
+      ctx.strokeStyle = onBeat ? COLORS.teal : COLORS.brass;
+      ctx.lineWidth = onBeat ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Swinging pendulum arm
+      ctx.rotate(swing);
+      ctx.strokeStyle = COLORS.brassBright;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.lineTo(0, -22);
+      ctx.stroke();
+
+      ctx.fillStyle = onBeat ? COLORS.teal : COLORS.brassBright;
+      ctx.beginPath();
+      ctx.arc(0, -14, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -597,6 +647,7 @@
     updateParticles(dt);
     if (state.current === GameState.PLAYING) {
       handleKeyboardMovement(dt);
+      updateMetronome(dt);
       updateBumpers(dt);
       updateWeights(dt);
     }
@@ -716,6 +767,7 @@
     }
 
     renderAqueductBackground(levelRuntime.channels);
+    renderMetronomeNodes();
     renderBumpers();
     renderWeights();
     renderParticles();
