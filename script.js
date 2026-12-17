@@ -26,8 +26,37 @@
     muted: "#95b2c2",
   };
 
+  const GameState = {
+    MENU: "MENU",
+    LEVEL_SELECT: "LEVEL_SELECT",
+    PLAYING: "PLAYING",
+    PAUSED: "PAUSED",
+    LEVEL_COMPLETE: "LEVEL_COMPLETE",
+    GAME_WON: "GAME_WON",
+    GAME_OVER: "GAME_OVER",
+  };
+
+  const state = {
+    current: GameState.MENU,
+    unlockedLevel: 1,
+    currentLevelIndex: 0,
+    score: 0,
+    lives: 3,
+    timer: 0,
+    waterLevel: 0.25,
+    muted: false,
+    buttons: [],
+    feedback: [],
+    particles: [],
+  };
+
   let lastTime = 0;
   let elapsed = 0;
+
+  function setState(nextState) {
+    state.current = nextState;
+    state.buttons = [];
+  }
 
   function clearCanvas() {
     ctx.fillStyle = COLORS.bgDeep;
