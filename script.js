@@ -319,6 +319,17 @@
   }
 
   function updateMetronome(dt) {
+    if (levelRuntime.tempoSchedule) {
+      const sched = levelRuntime.tempoSchedule;
+      sched.timer += dt;
+      if (sched.timer >= sched.interval) {
+        sched.timer -= sched.interval;
+        sched.index = (sched.index + 1) % sched.bpms.length;
+        levelRuntime.bpm = sched.bpms[sched.index];
+        addFeedback(WIDTH / 2, 118, `TEMPO SHIFT: ${levelRuntime.bpm} BPM`, COLORS.brassBright);
+      }
+    }
+
     const beatInterval = 60 / levelRuntime.bpm;
     levelRuntime.beatTimer += dt;
     if (levelRuntime.beatTimer >= beatInterval) {
@@ -523,6 +534,12 @@
       state.timer = 110;
       state.waterLevel = 0.25;
       levelRuntime.bpm = 88;
+      levelRuntime.tempoSchedule = {
+        bpms: [88, 104, 80],
+        interval: 12,
+        timer: 0,
+        index: 0,
+      };
       levelRuntime.waterRiseRate = 0.002;
       levelRuntime.channels = [
         { y: 240, h: 110, curve: 32 },
