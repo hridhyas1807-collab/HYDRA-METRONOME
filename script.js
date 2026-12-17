@@ -50,6 +50,142 @@
     particles: [],
   };
 
+  const levelRuntime = {
+    weights: [],
+    selectedWeightIndex: 0,
+    bumpers: [],
+    platforms: [],
+    floodgates: [],
+    hazards: [],
+    nodes: [],
+    channels: [],
+    bpm: 72,
+    beatPhase: 0,
+    beatTimer: 0,
+    tempoSchedule: null,
+    waterRiseRate: 0,
+    hintText: "",
+  };
+
+  function createWeight(railX, railY, railWidth, aimAngle = -Math.PI / 4) {
+    return {
+      railX,
+      railY,
+      railWidth,
+      x: railX,
+      y: railY,
+      vx: 0,
+      vy: 0,
+      radius: 15,
+      launched: false,
+      reboundCount: 0,
+      aimAngle,
+      trail: [],
+    };
+  }
+
+  function resetWeight(w) {
+    w.x = Math.max(w.railX - w.railWidth / 2, Math.min(w.railX + w.railWidth / 2, w.x));
+    w.y = w.railY;
+    w.vx = 0;
+    w.vy = 0;
+    w.launched = false;
+    w.reboundCount = 0;
+    w.trail = [];
+  }
+
+  function launchWeight(w) {
+    if (w.launched) return;
+    const speed = 560;
+    w.vx = Math.cos(w.aimAngle) * speed;
+    w.vy = Math.sin(w.aimAngle) * speed;
+    w.launched = true;
+    w.reboundCount = 0;
+    w.trail = [];
+  }
+
+  function updateWeights(dt) {
+    for (const w of levelRuntime.weights) {
+      if (!w.launched) continue;
+
+      w.trail.push({ x: w.x, y: w.y });
+      if (w.trail.length > 14) w.trail.shift();
+
+      w.x += w.vx * dt;
+      w.y += w.vy * dt;
+
+      // Keep inside playfield bounds (top HUD is 72px)
+      if (w.x - w.radius < 12) {
+        w.x = 12 + w.radius;
+        w.vx = Math.abs(w.vx);
+      } else if (w.x + w.radius > WIDTH - 12) {
+        w.x = WIDTH - 12 - w.radius;
+        w.vx = -Math.abs(w.vx);
+      }
+      if (w.y - w.radius < 78) {
+        w.y = 78 + w.radius;
+        w.vy = Math.abs(w.vy);
+      } else if (w.y + w.radius > HEIGHT - 12) {
+        resetWeight(w);
+      }
+    }
+  }
+
+  function renderWeights() {
+    for (let i = 0; i < levelRuntime.weights.length; i++) {
+      const w = levelRuntime.weights[i];
+      const isSelected = i === levelRuntime.selectedWeightIndex;
+
+      // Brass rail
+      ctx.save();
+      ctx.strokeStyle = isSelected ? COLORS.brassBright : COLORS.brassDark;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(w.railX - w.railWidth / 2, w.railY);
+      ctx.lineTo(w.railX + w.railWidth / 2, w.railY);
+      ctx.stroke();
+
+      // Aim guide when not launched
+      if (!w.launched) {
+        ctx.strokeStyle = isSelected ? "rgba(51, 209, 198, 0.55)" : "rgba(51, 209, 198, 0.2)";
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w.x, w.y);
+        ctx.lineTo(w.x + Math.cos(w.aimAngle) * 110, w.y + Math.sin(w.aimAngle) * 110);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Motion trail
+      for (let t = 0; t < w.trail.length; t++) {
+        const pt = w.trail[t];
+        const alpha = ((t + 1) / w.trail.length) * 0.35;
+        ctx.fillStyle = w.reboundCount > 0 ? `rgba(51, 209, 198, ${alpha})` : `rgba(244, 210, 122, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, w.radius * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Pendulum weight body
+      ctx.fillStyle = w.reboundCount > 0 ? COLORS.teal : COLORS.brassBright;
+      ctx.strokeStyle = isSelected ? "#ffffff" : COLORS.brassDark;
+      ctx.lineWidth = isSelected ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner rivet
+      ctx.fillStyle = COLORS.bgDeep;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -230,6 +366,9 @@
 
   function update(dt) {
     elapsed += dt;
+    if (state.current === GameState.PLAYING) {
+      updateWeights(dt);
+    }
   }
 
   function renderAqueductBackground(channels) {
@@ -345,11 +484,8 @@
       return;
     }
 
-    renderAqueductBackground();
-    ctx.fillStyle = COLORS.brassBright;
-    ctx.font = "700 28px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`PLAYING LEVEL ${state.currentLevelIndex + 1}`, WIDTH / 2, HEIGHT / 2);
+    renderAqueductBackground(levelRuntime.channels);
+    renderWeights();
   }
 
   function gameLoop(timestamp) {
