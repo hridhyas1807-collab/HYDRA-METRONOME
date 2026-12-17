@@ -571,6 +571,12 @@
       state.timer = 105;
       state.waterLevel = 0.28;
       levelRuntime.bpm = 104;
+      levelRuntime.tempoSchedule = {
+        bpms: [104, 122, 92, 130],
+        interval: 8,
+        timer: 0,
+        index: 0,
+      };
       levelRuntime.waterRiseRate = 0.0055;
       levelRuntime.channels = [
         { y: 200, h: 92, curve: 34 },
@@ -950,6 +956,13 @@
         state.timer = 0;
         setState(GameState.GAME_OVER);
         return;
+      }
+      if (levelRuntime.waterRiseRate > 0) {
+        state.waterLevel = Math.min(1, state.waterLevel + levelRuntime.waterRiseRate * dt);
+        if (state.waterLevel >= 1) {
+          setState(GameState.GAME_OVER);
+          return;
+        }
       }
       handleKeyboardMovement(dt);
       updateMetronome(dt);
