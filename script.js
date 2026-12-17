@@ -130,6 +130,7 @@
       }
 
       resolveBumperCollisions(w);
+      checkPlatformCollisions(w);
     }
   }
 
@@ -363,6 +364,125 @@
       ctx.arc(0, -14, 5, 0, Math.PI * 2);
       ctx.fill();
 
+      ctx.restore();
+    }
+  }
+
+  function createPlatform(x, y, radius = 34, tolerance = 0.3) {
+    return {
+      x,
+      y,
+      radius,
+      tolerance,
+      activated: false,
+      pulse: 0,
+    };
+  }
+
+  function addFeedback(x, y, text, color = COLORS.teal) {
+    state.feedback.push({ x, y, text, color, life: 1.1 });
+  }
+
+  function updateFeedback(dt) {
+    for (let i = state.feedback.length - 1; i >= 0; i--) {
+      const f = state.feedback[i];
+      f.y -= 28 * dt;
+      f.life -= dt;
+      if (f.life <= 0) state.feedback.splice(i, 1);
+    }
+  }
+
+  function renderFeedback() {
+    for (const f of state.feedback) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.life * 1.4);
+      ctx.fillStyle = f.color;
+      ctx.font = "700 16px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  function checkPlatformCollisions(w) {
+    for (const p of levelRuntime.platforms) {
+      if (p.activated) continue;
+      const dist = Math.hypot(w.x - p.x, w.y - p.y);
+      if (dist <= w.radius + p.radius) {
+        if (w.reboundCount < 1) {
+          addFeedback(p.x, p.y - 36, "DIRECT HIT! REBOUND REQUIRED", COLORS.coral);
+          spawnParticles(p.x, p.y, COLORS.coral, 10);
+          if (typeof playSound === "function") playSound("fail");
+          resetWeight(w);
+          return;
+        }
+
+        if (isInSyncWindow(p.tolerance)) {
+          p.activated = true;
+          p.pulse = 1;
+          state.score += 250 + w.reboundCount * 50;
+          addFeedback(p.x, p.y - 36, `SYNCED! +${250 + w.reboundCount * 50}`, COLORS.emerald);
+          spawnParticles(p.x, p.y, COLORS.emerald, 20);
+          if (typeof playSound === "function") playSound("sync");
+          resetWeight(w);
+          checkLevelCompletion();
+        } else {
+          state.lives -= 1;
+          addFeedback(p.x, p.y - 36, "OFF BEAT! WATCH TEMPO", COLORS.coral);
+          spawnParticles(p.x, p.y, COLORS.coral, 12);
+          if (typeof playSound === "function") playSound("fail");
+          resetWeight(w);
+          if (state.lives <= 0) {
+            setState(GameState.GAME_OVER);
+          }
+        }
+        return;
+      }
+    }
+  }
+
+  function checkLevelCompletion() {
+    if (levelRuntime.platforms.length > 0 && levelRuntime.platforms.every((p) => p.activated)) {
+      state.score += Math.max(0, Math.floor(state.timer * 5));
+      if (state.currentLevelIndex + 1 >= 3) {
+        setState(GameState.GAME_WON);
+      } else {
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.currentLevelIndex + 2);
+        setState(GameState.LEVEL_COMPLETE);
+      }
+    }
+  }
+
+  function renderPlatforms() {
+    const onBeat = isInSyncWindow(0.28);
+    for (const p of levelRuntime.platforms) {
+      ctx.save();
+      // Outer sync ring
+      const ringRadius = p.radius + 8 + Math.sin(levelRuntime.beatPhase * Math.PI * 2) * 4;
+      ctx.strokeStyle = p.activated
+        ? COLORS.emerald
+        : onBeat
+          ? "rgba(51, 209, 198, 0.9)"
+          : "rgba(212, 166, 74, 0.35)";
+      ctx.lineWidth = p.activated ? 3 : onBeat ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Platform disc
+      ctx.fillStyle = p.activated ? "rgba(74, 222, 128, 0.28)" : "rgba(12, 46, 64, 0.88)";
+      ctx.strokeStyle = p.activated ? COLORS.emerald : COLORS.brassBright;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = p.activated ? COLORS.emerald : COLORS.text;
+      ctx.font = "700 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.activated ? "SYNCED" : "TARGET", p.x, p.y);
       ctx.restore();
     }
   }
@@ -645,6 +765,7 @@
   function update(dt) {
     elapsed += dt;
     updateParticles(dt);
+    updateFeedback(dt);
     if (state.current === GameState.PLAYING) {
       handleKeyboardMovement(dt);
       updateMetronome(dt);
@@ -768,9 +889,11 @@
 
     renderAqueductBackground(levelRuntime.channels);
     renderMetronomeNodes();
+    renderPlatforms();
     renderBumpers();
     renderWeights();
     renderParticles();
+    renderFeedback();
   }
 
   function gameLoop(timestamp) {
