@@ -671,6 +671,89 @@
     }
   }
 
+  function renderHUD() {
+    const levelNames = ["1: CANAL APPRENTICE", "2: BRAIDED CURRENT", "3: HYDRA'S FINAL RHYTHM"];
+    const syncedCount = levelRuntime.platforms.filter((p) => p.activated).length;
+    const totalCount = levelRuntime.platforms.length;
+    const onBeat = isInSyncWindow(0.25);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(6, 19, 28, 0.88)";
+    ctx.fillRect(0, 0, WIDTH, 68);
+    ctx.strokeStyle = "rgba(212, 166, 74, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 68);
+    ctx.lineTo(WIDTH, 68);
+    ctx.stroke();
+
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    // Level & Objectives
+    ctx.fillStyle = COLORS.brassBright;
+    ctx.font = "700 15px 'Segoe UI', sans-serif";
+    ctx.fillText(levelNames[state.currentLevelIndex] || "LEVEL", 18, 22);
+
+    ctx.fillStyle = COLORS.teal;
+    ctx.font = "600 13px 'Segoe UI', sans-serif";
+    ctx.fillText(`SYNCED: ${syncedCount}/${totalCount} PLATFORMS`, 18, 46);
+
+    // Score & Timer
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 16px 'Segoe UI', sans-serif";
+    ctx.fillText(`SCORE: ${state.score}`, 290, 22);
+
+    ctx.fillStyle = state.timer < 20 ? COLORS.coral : COLORS.muted;
+    ctx.font = "600 14px 'Segoe UI', sans-serif";
+    ctx.fillText(`TIME: ${Math.ceil(state.timer)}s`, 290, 46);
+
+    // Metronome BPM + Beat Dot
+    ctx.fillStyle = onBeat ? COLORS.teal : COLORS.brassBright;
+    ctx.beginPath();
+    ctx.arc(465, 34, onBeat ? 9 : 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 15px 'Segoe UI', sans-serif";
+    ctx.fillText(`${levelRuntime.bpm} BPM`, 484, 22);
+    ctx.fillStyle = onBeat ? COLORS.teal : COLORS.muted;
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.fillText(onBeat ? "BEAT WINDOW: OPEN" : "WAIT FOR BEAT", 484, 46);
+
+    // Water Level Bar
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.fillText(`WATER: ${Math.round(state.waterLevel * 100)}%`, 660, 20);
+    ctx.fillStyle = "#0e2938";
+    roundRect(ctx, 660, 34, 150, 14, 4);
+    ctx.fill();
+    ctx.fillStyle = state.waterLevel > 0.75 ? COLORS.coral : COLORS.waterFoam;
+    roundRect(ctx, 660, 34, 150 * Math.min(1, state.waterLevel), 14, 4);
+    ctx.fill();
+
+    // Lives
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "700 14px 'Segoe UI', sans-serif";
+    ctx.fillText("LIVES:", 845, 34);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < state.lives ? COLORS.coral : "rgba(255, 255, 255, 0.15)";
+      ctx.beginPath();
+      ctx.arc(912 + i * 22, 34, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    drawButton(WIDTH - 196, 16, 84, 36, state.muted ? "UNMUTE" : "MUTE", () => {
+      state.muted = !state.muted;
+    }, "secondary");
+
+    drawButton(WIDTH - 100, 16, 84, 36, "PAUSE", () => {
+      setState(GameState.PAUSED);
+    }, "secondary");
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -1093,6 +1176,7 @@
     renderWeights();
     renderParticles();
     renderFeedback();
+    renderHUD();
 
     if (levelRuntime.hintText) {
       ctx.save();
