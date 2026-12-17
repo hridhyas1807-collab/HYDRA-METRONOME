@@ -384,10 +384,72 @@
     }
   });
 
-  canvas.addEventListener("mouseup", () => {
-    pointer.down = false;
-    pointer.draggingWeightIndex = -1;
+  const keys = {};
+
+  window.addEventListener("keydown", (e) => {
+    keys[e.code] = true;
+
+    if (e.code === "Escape") {
+      if (state.current === GameState.PLAYING) {
+        setState(GameState.PAUSED);
+      } else if (state.current === GameState.PAUSED) {
+        setState(GameState.PLAYING);
+      }
+      return;
+    }
+
+    if (e.code === "KeyR" && (state.current === GameState.PLAYING || state.current === GameState.PAUSED || state.current === GameState.GAME_OVER)) {
+      if (typeof loadLevel === "function") {
+        loadLevel(state.currentLevelIndex);
+        setState(GameState.PLAYING);
+      }
+      return;
+    }
+
+    if (state.current !== GameState.PLAYING) return;
+
+    if (e.code === "Space") {
+      e.preventDefault();
+      const w = levelRuntime.weights[levelRuntime.selectedWeightIndex];
+      if (w) {
+        if (!w.launched) {
+          launchWeight(w);
+        } else {
+          resetWeight(w);
+        }
+      }
+    }
+
+    if (e.code === "Tab" && levelRuntime.weights.length > 1) {
+      e.preventDefault();
+      levelRuntime.selectedWeightIndex =
+        (levelRuntime.selectedWeightIndex + 1) % levelRuntime.weights.length;
+    }
   });
+
+  window.addEventListener("keyup", (e) => {
+    keys[e.code] = false;
+  });
+
+  function handleKeyboardMovement(dt) {
+    const w = levelRuntime.weights[levelRuntime.selectedWeightIndex];
+    if (!w || w.launched) return;
+
+    const slideSpeed = 240;
+    const aimSpeed = 1.6;
+    if (keys.ArrowLeft || keys.KeyA) {
+      w.x = Math.max(w.railX - w.railWidth / 2, w.x - slideSpeed * dt);
+    }
+    if (keys.ArrowRight || keys.KeyD) {
+      w.x = Math.min(w.railX + w.railWidth / 2, w.x + slideSpeed * dt);
+    }
+    if (keys.ArrowUp || keys.KeyW) {
+      w.aimAngle = Math.max(-Math.PI + 0.25, w.aimAngle - aimSpeed * dt);
+    }
+    if (keys.ArrowDown || keys.KeyS) {
+      w.aimAngle = Math.min(-0.25, w.aimAngle + aimSpeed * dt);
+    }
+  }
 
   function clearCanvas() {
     ctx.fillStyle = COLORS.bgDeep;
@@ -397,6 +459,7 @@
   function update(dt) {
     elapsed += dt;
     if (state.current === GameState.PLAYING) {
+      handleKeyboardMovement(dt);
       updateWeights(dt);
     }
   }
