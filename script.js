@@ -518,6 +518,36 @@
       ];
       levelRuntime.hintText =
         "TUTORIAL: Slide weight (A/D or Drag), aim at a brass bumper (W/S), press SPACE on the beat!";
+    } else if (index === 1) {
+      // LEVEL 2: BRAIDED CURRENT (Intermediate)
+      state.timer = 110;
+      state.waterLevel = 0.25;
+      levelRuntime.bpm = 88;
+      levelRuntime.waterRiseRate = 0.002;
+      levelRuntime.channels = [
+        { y: 240, h: 110, curve: 32 },
+        { y: 450, h: 115, curve: -32 },
+      ];
+      levelRuntime.nodes = [
+        { x: 400, y: 150 },
+        { x: 800, y: 150 },
+      ];
+      levelRuntime.weights = [
+        createWeight(340, 610, 240, -Math.PI / 3),
+        createWeight(860, 610, 240, (-2 * Math.PI) / 3),
+      ];
+      levelRuntime.bumpers = [
+        createBumper(240, 250, 125, Math.PI / 4, "y", 40, 1.4),
+        createBumper(600, 220, 140, 0, "x", 65, 1.2),
+        createBumper(960, 250, 125, -Math.PI / 4, "y", 40, 1.4),
+      ];
+      levelRuntime.platforms = [
+        createPlatform(170, 410, 32, 0.26),
+        createPlatform(600, 410, 32, 0.26),
+        createPlatform(1030, 410, 32, 0.26),
+      ];
+      levelRuntime.hintText =
+        "BRAIDED CURRENT: Click either weight or press TAB to switch. Watch moving bumpers!";
     }
   }
 
