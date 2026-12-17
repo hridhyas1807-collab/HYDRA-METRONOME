@@ -58,6 +58,171 @@
     state.buttons = [];
   }
 
+  function renderMenu() {
+    ctx.save();
+    ctx.fillStyle = COLORS.brassBright;
+    ctx.font = "800 54px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("HYDRA METRONOME", WIDTH / 2, 165);
+
+    ctx.fillStyle = COLORS.teal;
+    ctx.font = "600 18px 'Segoe UI', sans-serif";
+    ctx.fillText("G1552  •  CONFLUENT-CANAL RHYTHM & REBOUND ENGINEERING", WIDTH / 2, 208);
+
+    ctx.fillStyle = "rgba(12, 46, 64, 0.72)";
+    ctx.strokeStyle = "rgba(212, 166, 74, 0.45)";
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, WIDTH / 2 - 310, 245, 620, 150, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "400 16px 'Segoe UI', sans-serif";
+    ctx.fillText("Slide pendulum weights along metronome arrays and launch them", WIDTH / 2, 282);
+    ctx.fillText("off angled brass bumpers to synchronize platforms to shifting tempos.", WIDTH / 2, 308);
+    ctx.fillStyle = COLORS.brassBright;
+    ctx.font = "600 15px 'Segoe UI', sans-serif";
+    ctx.fillText("RULE: Direct hits fail! Indirect bumper rebounds are required.", WIDTH / 2, 344);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = "400 14px 'Segoe UI', sans-serif";
+    ctx.fillText("Controls: Mouse Drag / WASD / Arrows • Space: Launch • R: Restart • Esc: Pause", WIDTH / 2, 374);
+
+    drawButton(WIDTH / 2 - 130, 430, 260, 52, "START EXPEDITION", () => {
+      state.currentLevelIndex = 0;
+      setState(GameState.PLAYING);
+    });
+
+    drawButton(
+      WIDTH / 2 - 130,
+      498,
+      260,
+      48,
+      "SELECT CANAL LOCK",
+      () => setState(GameState.LEVEL_SELECT),
+      "secondary"
+    );
+    ctx.restore();
+  }
+
+  function renderLevelSelect() {
+    ctx.save();
+    ctx.fillStyle = COLORS.brassBright;
+    ctx.font = "700 38px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SELECT AQUEDUCT SECTOR", WIDTH / 2, 120);
+
+    const titles = [
+      "1. CANAL APPRENTICE (Tutorial)",
+      "2. BRAIDED CURRENT (Intermediate)",
+      "3. HYDRA'S FINAL RHYTHM (Hard)",
+    ];
+
+    for (let i = 0; i < 3; i++) {
+      const unlocked = i + 1 <= state.unlockedLevel;
+      const label = unlocked ? titles[i] : `${titles[i]} [LOCKED]`;
+      drawButton(
+        WIDTH / 2 - 220,
+        200 + i * 82,
+        440,
+        58,
+        label,
+        () => {
+          if (unlocked) {
+            state.currentLevelIndex = i;
+            setState(GameState.PLAYING);
+          }
+        },
+        unlocked ? "primary" : "secondary"
+      );
+    }
+
+    drawButton(WIDTH / 2 - 110, 480, 220, 46, "BACK TO MENU", () => setState(GameState.MENU), "secondary");
+    ctx.restore();
+  }
+
+  function drawButton(x, y, w, h, label, onClick, variant = "primary") {
+    state.buttons.push({ x, y, w, h, onClick });
+    const hover =
+      pointer.x >= x &&
+      pointer.x <= x + w &&
+      pointer.y >= y &&
+      pointer.y <= y + h;
+
+    ctx.save();
+    ctx.fillStyle =
+      variant === "primary"
+        ? hover
+          ? "rgba(212, 166, 74, 0.34)"
+          : "rgba(212, 166, 74, 0.2)"
+        : hover
+          ? "rgba(51, 209, 198, 0.25)"
+          : "rgba(12, 46, 64, 0.78)";
+    ctx.strokeStyle = variant === "primary" ? COLORS.brassBright : COLORS.teal;
+    ctx.lineWidth = hover ? 2.5 : 1.5;
+
+    roundRect(ctx, x, y, w, h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "600 18px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+    ctx.restore();
+  }
+
+  function roundRect(context, x, y, w, h, r) {
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.arcTo(x + w, y, x + w, y + h, r);
+    context.arcTo(x + w, y + h, x, y + h, r);
+    context.arcTo(x, y + h, x, y, r);
+    context.arcTo(x, y, x + w, y, r);
+    context.closePath();
+  }
+
+  const pointer = {
+    x: 0,
+    y: 0,
+    down: false,
+  };
+
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = WIDTH / rect.width;
+    const scaleY = HEIGHT / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+    };
+  }
+
+  canvas.addEventListener("mousemove", (e) => {
+    const pos = getCanvasPos(e);
+    pointer.x = pos.x;
+    pointer.y = pos.y;
+  });
+
+  canvas.addEventListener("mousedown", (e) => {
+    const pos = getCanvasPos(e);
+    pointer.x = pos.x;
+    pointer.y = pos.y;
+    pointer.down = true;
+
+    for (let i = state.buttons.length - 1; i >= 0; i--) {
+      const b = state.buttons[i];
+      if (pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h) {
+        b.onClick();
+        return;
+      }
+    }
+  });
+
+  canvas.addEventListener("mouseup", () => {
+    pointer.down = false;
+  });
+
   function clearCanvas() {
     ctx.fillStyle = COLORS.bgDeep;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -69,27 +234,22 @@
 
   function render() {
     clearCanvas();
+    state.buttons = [];
 
-    // Subtle background grid
-    ctx.strokeStyle = "rgba(51, 209, 198, 0.05)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= WIDTH; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, HEIGHT);
-      ctx.stroke();
+    if (state.current === GameState.MENU) {
+      renderMenu();
+      return;
     }
-    for (let y = 0; y <= HEIGHT; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(WIDTH, y);
-      ctx.stroke();
+
+    if (state.current === GameState.LEVEL_SELECT) {
+      renderLevelSelect();
+      return;
     }
 
     ctx.fillStyle = COLORS.brassBright;
     ctx.font = "700 28px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("HYDRA METRONOME (G1552)", WIDTH / 2, HEIGHT / 2);
+    ctx.fillText(`PLAYING LEVEL ${state.currentLevelIndex + 1}`, WIDTH / 2, HEIGHT / 2);
   }
 
   function gameLoop(timestamp) {
