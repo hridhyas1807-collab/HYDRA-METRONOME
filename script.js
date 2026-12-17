@@ -298,6 +298,33 @@
       ctx.closePath();
       ctx.fillStyle = COLORS.bgCanal;
       ctx.fill();
+
+      // Animated water current streaks
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = "rgba(83, 216, 251, 0.2)";
+      ctx.lineWidth = 2;
+      const offset = (elapsed * 75) % 120;
+      for (let sx = -120 + offset; sx < WIDTH + 120; sx += 120) {
+        for (let row = -1; row <= 1; row++) {
+          const sy = ch.y + row * (ch.h * 0.26);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(sx + 30, sy + Math.sin(elapsed * 2 + sx * 0.02) * 6, sx + 64, sy);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Rising water level indicator overlay (subtle tint from bottom)
+    if (state.waterLevel > 0.05) {
+      const waterY = HEIGHT - state.waterLevel * 180;
+      const waterGrad = ctx.createLinearGradient(0, waterY, 0, HEIGHT);
+      waterGrad.addColorStop(0, "rgba(27, 106, 130, 0.06)");
+      waterGrad.addColorStop(1, "rgba(27, 106, 130, 0.28)");
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, waterY, WIDTH, HEIGHT - waterY);
     }
     ctx.restore();
   }
