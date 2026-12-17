@@ -487,6 +487,40 @@
     }
   }
 
+  function loadLevel(index) {
+    state.currentLevelIndex = index;
+    state.lives = 3;
+    state.feedback = [];
+    state.particles = [];
+    levelRuntime.selectedWeightIndex = 0;
+    levelRuntime.beatTimer = 0;
+    levelRuntime.beatPhase = 0;
+    levelRuntime.floodgates = [];
+    levelRuntime.hazards = [];
+    levelRuntime.tempoSchedule = null;
+
+    if (index === 0) {
+      // LEVEL 1: CANAL APPRENTICE (Tutorial)
+      state.timer = 120;
+      state.waterLevel = 0.15;
+      levelRuntime.bpm = 72;
+      levelRuntime.waterRiseRate = 0;
+      levelRuntime.channels = [{ y: 360, h: 150, curve: 18 }];
+      levelRuntime.nodes = [{ x: 600, y: 155 }];
+      levelRuntime.weights = [createWeight(600, 610, 320, -Math.PI / 3)];
+      levelRuntime.bumpers = [
+        createBumper(320, 260, 140, Math.PI / 5),
+        createBumper(880, 260, 140, -Math.PI / 5),
+      ];
+      levelRuntime.platforms = [
+        createPlatform(230, 420, 36, 0.36),
+        createPlatform(970, 420, 36, 0.36),
+      ];
+      levelRuntime.hintText =
+        "TUTORIAL: Slide weight (A/D or Drag), aim at a brass bumper (W/S), press SPACE on the beat!";
+    }
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -525,7 +559,7 @@
     ctx.fillText("Controls: Mouse Drag / WASD / Arrows • Space: Launch • R: Restart • Esc: Pause", WIDTH / 2, 374);
 
     drawButton(WIDTH / 2 - 130, 430, 260, 52, "START EXPEDITION", () => {
-      state.currentLevelIndex = 0;
+      loadLevel(0);
       setState(GameState.PLAYING);
     });
 
@@ -565,7 +599,7 @@
         label,
         () => {
           if (unlocked) {
-            state.currentLevelIndex = i;
+            loadLevel(i);
             setState(GameState.PLAYING);
           }
         },
