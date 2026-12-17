@@ -186,6 +186,60 @@
     }
   }
 
+  function createBumper(x, y, length, angle, moveAxis = null, moveAmp = 0, moveSpeed = 0) {
+    return {
+      baseX: x,
+      baseY: y,
+      x,
+      y,
+      length,
+      angle,
+      thickness: 10,
+      moveAxis,
+      moveAmp,
+      moveSpeed,
+      flash: 0,
+    };
+  }
+
+  function updateBumpers(dt) {
+    for (const b of levelRuntime.bumpers) {
+      if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 3);
+      if (b.moveAxis === "x") {
+        b.x = b.baseX + Math.sin(elapsed * b.moveSpeed) * b.moveAmp;
+      } else if (b.moveAxis === "y") {
+        b.y = b.baseY + Math.sin(elapsed * b.moveSpeed) * b.moveAmp;
+      }
+    }
+  }
+
+  function renderBumpers() {
+    for (const b of levelRuntime.bumpers) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle);
+
+      ctx.fillStyle = b.flash > 0 ? COLORS.teal : COLORS.brass;
+      ctx.strokeStyle = b.flash > 0 ? "#ffffff" : COLORS.brassBright;
+      ctx.lineWidth = 2;
+      roundRect(ctx, -b.length / 2, -b.thickness / 2, b.length, b.thickness, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  function closestPointOnSegment(px, py, ax, ay, bx, by) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const lenSq = abx * abx + aby * aby;
+    if (lenSq === 0) return { x: ax, y: ay };
+    let t = ((px - ax) * abx + (py - ay) * aby) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    return { x: ax + t * abx, y: ay + t * aby };
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -382,6 +436,11 @@
         }
       }
     }
+  });
+
+  canvas.addEventListener("mouseup", () => {
+    pointer.down = false;
+    pointer.draggingWeightIndex = -1;
   });
 
   const keys = {};
