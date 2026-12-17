@@ -801,6 +801,12 @@
     updateParticles(dt);
     updateFeedback(dt);
     if (state.current === GameState.PLAYING) {
+      state.timer -= dt;
+      if (state.timer <= 0) {
+        state.timer = 0;
+        setState(GameState.GAME_OVER);
+        return;
+      }
       handleKeyboardMovement(dt);
       updateMetronome(dt);
       updateBumpers(dt);
@@ -928,6 +934,22 @@
     renderWeights();
     renderParticles();
     renderFeedback();
+
+    if (levelRuntime.hintText) {
+      ctx.save();
+      ctx.fillStyle = "rgba(7, 25, 35, 0.82)";
+      ctx.strokeStyle = "rgba(51, 209, 198, 0.4)";
+      ctx.lineWidth = 1;
+      roundRect(ctx, 180, HEIGHT - 46, WIDTH - 360, 32, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COLORS.text;
+      ctx.font = "500 13px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(levelRuntime.hintText, WIDTH / 2, HEIGHT - 30);
+      ctx.restore();
+    }
   }
 
   function gameLoop(timestamp) {
