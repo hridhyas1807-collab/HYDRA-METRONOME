@@ -322,6 +322,7 @@
     x: 0,
     y: 0,
     down: false,
+    draggingWeightIndex: -1,
   };
 
   function getCanvasPos(e) {
@@ -338,6 +339,22 @@
     const pos = getCanvasPos(e);
     pointer.x = pos.x;
     pointer.y = pos.y;
+
+    if (
+      state.current === GameState.PLAYING &&
+      pointer.down &&
+      pointer.draggingWeightIndex >= 0
+    ) {
+      const w = levelRuntime.weights[pointer.draggingWeightIndex];
+      if (w && !w.launched) {
+        w.x = Math.max(w.railX - w.railWidth / 2, Math.min(w.railX + w.railWidth / 2, pos.x));
+        const dy = pos.y - w.y;
+        const dx = pos.x - w.x;
+        if (Math.abs(dy) > 12) {
+          w.aimAngle = Math.max(-Math.PI + 0.25, Math.min(-0.25, Math.atan2(dy, dx || 0.001)));
+        }
+      }
+    }
   });
 
   canvas.addEventListener("mousedown", (e) => {
@@ -353,10 +370,23 @@
         return;
       }
     }
+
+    if (state.current === GameState.PLAYING) {
+      for (let i = 0; i < levelRuntime.weights.length; i++) {
+        const w = levelRuntime.weights[i];
+        const dist = Math.hypot(pos.x - w.x, pos.y - w.y);
+        if (dist <= w.radius + 14) {
+          levelRuntime.selectedWeightIndex = i;
+          pointer.draggingWeightIndex = i;
+          return;
+        }
+      }
+    }
   });
 
   canvas.addEventListener("mouseup", () => {
     pointer.down = false;
+    pointer.draggingWeightIndex = -1;
   });
 
   function clearCanvas() {
