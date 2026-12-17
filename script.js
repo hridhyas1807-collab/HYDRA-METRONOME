@@ -130,6 +130,7 @@
       }
 
       resolveBumperCollisions(w);
+      checkHazardCollisions(w);
       checkPlatformCollisions(w);
     }
   }
@@ -568,6 +569,63 @@
     }
   }
 
+  function createFloodgate(x, y, w, h, moveAmp = 0, moveSpeed = 0) {
+    return {
+      baseX: x,
+      baseY: y,
+      x,
+      y,
+      w,
+      h,
+      moveAmp,
+      moveSpeed,
+    };
+  }
+
+  function updateHazards(dt) {
+    for (const fg of levelRuntime.floodgates) {
+      if (fg.moveAmp > 0) {
+        fg.x = fg.baseX + Math.sin(elapsed * fg.moveSpeed) * fg.moveAmp;
+      }
+    }
+  }
+
+  function checkHazardCollisions(w) {
+    for (const fg of levelRuntime.floodgates) {
+      const closestX = Math.max(fg.x - fg.w / 2, Math.min(w.x, fg.x + fg.w / 2));
+      const closestY = Math.max(fg.y - fg.h / 2, Math.min(w.y, fg.y + fg.h / 2));
+      const dist = Math.hypot(w.x - closestX, w.y - closestY);
+      if (dist <= w.radius) {
+        state.lives -= 1;
+        addFeedback(fg.x, fg.y - 24, "SILTED FLOODGATE! -1 LIFE", COLORS.coral);
+        spawnParticles(w.x, w.y, COLORS.coral, 14);
+        if (typeof playSound === "function") playSound("fail");
+        resetWeight(w);
+        if (state.lives <= 0) {
+          setState(GameState.GAME_OVER);
+        }
+        return;
+      }
+    }
+  }
+
+  function renderHazards() {
+    for (const fg of levelRuntime.floodgates) {
+      ctx.save();
+      ctx.fillStyle = "#2b1d16";
+      ctx.strokeStyle = COLORS.coral;
+      ctx.lineWidth = 2;
+      roundRect(ctx, fg.x - fg.w / 2, fg.y - fg.h / 2, fg.w, fg.h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hazard stripes
+      ctx.fillStyle = "rgba(255, 107, 107, 0.35)";
+      ctx.fillRect(fg.x - fg.w / 2 + 6, fg.y - 4, fg.w - 12, 8);
+      ctx.restore();
+    }
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -857,6 +915,7 @@
       handleKeyboardMovement(dt);
       updateMetronome(dt);
       updateBumpers(dt);
+      updateHazards(dt);
       updateWeights(dt);
     }
   }
@@ -977,6 +1036,7 @@
     renderAqueductBackground(levelRuntime.channels);
     renderMetronomeNodes();
     renderPlatforms();
+    renderHazards();
     renderBumpers();
     renderWeights();
     renderParticles();
