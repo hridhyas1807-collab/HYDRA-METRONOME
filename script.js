@@ -754,6 +754,99 @@
     }, "secondary");
   }
 
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playSound(type) {
+    if (state.muted) return;
+    ensureAudio();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === "tick") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(660, now);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else if (type === "rebound") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === "sync") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.07);
+      osc.frequency.setValueAtTime(783.99, now + 0.14);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now);
+      osc.stop(now + 0.34);
+    } else if (type === "fail") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.2);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+  }
+
+  function renderOverlay(title, subtitle, buttons) {
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 16, 24, 0.78)";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    ctx.fillStyle = "#0b2230";
+    ctx.strokeStyle = COLORS.brassBright;
+    ctx.lineWidth = 2;
+    roundRect(ctx, WIDTH / 2 - 260, 170, 520, 360, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = COLORS.brassBright;
+    ctx.font = "800 36px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(title, WIDTH / 2, 235);
+
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "500 16px 'Segoe UI', sans-serif";
+    ctx.fillText(subtitle, WIDTH / 2, 280);
+    ctx.restore();
+
+    buttons.forEach((btn, idx) => {
+      drawButton(
+        WIDTH / 2 - 125,
+        325 + idx * 60,
+        250,
+        46,
+        btn.label,
+        btn.onClick,
+        btn.variant || "primary"
+      );
+    });
+  }
+
   let lastTime = 0;
   let elapsed = 0;
 
@@ -1177,6 +1270,62 @@
     renderParticles();
     renderFeedback();
     renderHUD();
+
+    if (state.current === GameState.PAUSED) {
+      renderOverlay("PAUSED", "Aqueduct mechanisms halted.", [
+        { label: "RESUME", onClick: () => setState(GameState.PLAYING) },
+        {
+          label: "RESTART LEVEL",
+          onClick: () => {
+            loadLevel(state.currentLevelIndex);
+            setState(GameState.PLAYING);
+          },
+          variant: "secondary",
+        },
+        { label: "MAIN MENU", onClick: () => setState(GameState.MENU), variant: "secondary" },
+      ]);
+    } else if (state.current === GameState.LEVEL_COMPLETE) {
+      renderOverlay("CANAL LOCK SYNCHRONIZED", `Score: ${state.score}`, [
+        {
+          label: "NEXT LEVEL",
+          onClick: () => {
+            loadLevel(state.currentLevelIndex + 1);
+            setState(GameState.PLAYING);
+          },
+        },
+        {
+          label: "REPLAY LEVEL",
+          onClick: () => {
+            loadLevel(state.currentLevelIndex);
+            setState(GameState.PLAYING);
+          },
+          variant: "secondary",
+        },
+      ]);
+    } else if (state.current === GameState.GAME_WON) {
+      renderOverlay("HYDRA'S RHYTHM MASTERED!", `Final Score: ${state.score}`, [
+        {
+          label: "PLAY AGAIN",
+          onClick: () => {
+            state.score = 0;
+            loadLevel(0);
+            setState(GameState.PLAYING);
+          },
+        },
+        { label: "MAIN MENU", onClick: () => setState(GameState.MENU), variant: "secondary" },
+      ]);
+    } else if (state.current === GameState.GAME_OVER) {
+      renderOverlay("AQUEDUCT FLOODED", `Final Score: ${state.score}`, [
+        {
+          label: "RETRY LEVEL (R)",
+          onClick: () => {
+            loadLevel(state.currentLevelIndex);
+            setState(GameState.PLAYING);
+          },
+        },
+        { label: "MAIN MENU", onClick: () => setState(GameState.MENU), variant: "secondary" },
+      ]);
+    }
 
     if (levelRuntime.hintText) {
       ctx.save();
